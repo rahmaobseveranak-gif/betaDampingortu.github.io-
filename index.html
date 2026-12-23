@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Beta Testing Damping Orang Tua</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#163b3a;--bg:#eef5f1;--card:#fff;--line:#c5d8d0;--accent:#0f6b62;--sun:#f4c24b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Nunito,system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 16px 48px}
+h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px;font-weight:800}
+.sub{font-weight:600;margin:0 0 16px;padding-bottom:16px;border-bottom:6px solid var(--sun)}
+h2{font-size:1.2rem;margin:32px 0 8px;color:var(--accent)}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}
+.q label.t,legend{display:block;font-weight:600;margin-bottom:8px;padding:0}
+fieldset{border:0;padding:0;margin:0 0 8px}
+.chip{display:inline-block;margin:0 6px 6px 0}
+.chip input{position:absolute;opacity:0}
+.chip span{display:block;border:1px solid var(--accent);border-radius:99px;padding:6px 14px;cursor:pointer}
+.chip input:checked+span{background:var(--accent);color:#fff}
+.chip input:focus-visible+span{outline:3px solid var(--sun)}
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;padding:10px;background:#fbfdfc}
+textarea{min-height:88px;resize:vertical}
+:is(textarea,input[type=text],button):focus-visible{outline:3px solid var(--sun)}
+button{width:100%;font:800 1.05rem Nunito,system-ui,sans-serif;border-radius:10px;padding:14px;margin-top:12px;cursor:pointer;border:2px solid var(--accent)}
+#kirim{background:var(--accent);color:#fff}
+#salin{background:transparent;color:var(--accent)}
+#info{font-weight:600;min-height:1.6em;text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>Beta Testing Damping Orang Tua</h1>
+<p class="sub">Formulir Pengalaman dan Feedback Pengguna</p>
+<p>Terima kasih sudah bersedia menjadi bagian dari pengembangan Damping.</p>
+<p>Kami ingin mengetahui apakah Damping benar-benar membantu orang tua mengenali, memahami, dan mendampingi anak.</p>
+<p>Tidak ada jawaban benar atau salah. Kami membutuhkan pengalaman yang jujur, termasuk kritik dan hal-hal yang belum berjalan sesuai harapan.</p>
+
+<form id="form">
+<div class="q"><label class="t" for="nama">Nama panggilan (boleh dikosongkan)</label><input type="text" id="nama"></div>
+<div class="q"><label class="t" for="usia">Usia anak (boleh dikosongkan)</label><input type="text" id="usia"></div>
+<div id="isi"></div>
+<p>Terima kasih sudah membantu Damping bertumbuh. Setiap masukanmu berarti bagi perjalanan kami.</p>
+<button type="submit" id="kirim">Kirim lewat WhatsApp</button>
+<button type="button" id="salin">Salin jawaban</button>
+<p id="info" role="status"></p>
+</form>
+</main>
+<script>
+const WA = "6289663877770"; // ganti di sini kalau nomornya beda
+const bagian = [
+ ["Pengalaman Awal", ["Apakah kamu langsung memahami fungsi Damping?", "Bagian apa yang paling membingungkan atau sulit digunakan?"]],
+ ["Memahami Anak", ["Apakah profil digital yang ditampilkan terasa menggambarkan anakmu? Mengapa?", "Apakah ada hal baru tentang anak yang kamu sadari setelah menggunakan Damping?"]],
+ ["Rekomendasi dan Aktivitas", ["Apakah rekomendasi aktivitas Damping sesuai dengan kebutuhan anakmu?", "Aktivitas apa yang sudah dicoba, bagaimana respons anak, dan apakah ada yang tidak berjalan sesuai harapan?"]],
+ ["Manfaat", ["Apakah Damping membuatmu lebih memahami anak atau mengubah cara kamu mendampinginya? Ceritakan contohnya.", "Apakah ada bagian Damping yang justru terasa merepotkan atau menambah beban?"]],
+ ["Penggunaan Jangka Panjang", ["Apakah kamu ingin terus menggunakan Damping? Apa alasan terbesarmu?"]],
+ ["Masukan", ["Jika kamu boleh mengubah satu hal dari Damping, apa yang paling ingin kamu perbaiki?"]]
+];
+const pilihan = {1:["Ya","Sebagian","Belum"], 5:["Sesuai","Sebagian","Belum sesuai"], 9:["Ya","Belum yakin","Tidak"]};
+
+let n = 0;
+document.getElementById("isi").innerHTML = bagian.map(([judul, qs], i) =>
+ `<h2>${i+1}. ${judul}</h2>` + qs.map(q => {
+  n++;
+  const chips = (pilihan[n] || []).map(p =>
+   `<label class="chip"><input type="radio" name="p${n}" value="${p}"><span>${p}</span></label>`).join("");
+  return `<div class="q"><label class="t" for="j${n}">${n}. ${q}</label>` +
+   (chips ? `<fieldset aria-label="Pilihan jawaban ${n}">${chips}</fieldset>` : "") +
+   `<textarea id="j${n}" placeholder="Ceritakan di sini"></textarea></div>`;
+ }).join("")
+).join("");
+
+const form = document.getElementById("form");
+const info = document.getElementById("info");
+const KEY = "damping-beta-draf";
+const isian = () => [...form.querySelectorAll("input,textarea")];
+const idOf = el => el.type === "radio" ? el.name + el.value : el.id;
+
+try {
+ const draf = JSON.parse(localStorage.getItem(KEY)) || {};
+ isian().forEach(el => {
+  const v = draf[idOf(el)];
+  if (v === undefined) return;
+  if (el.type === "radio") el.checked = v; else el.value = v;
+ });
+} catch (e) {}
+
+form.addEventListener("input", () => {
+ const d = {};
+ isian().forEach(el => d[idOf(el)] = el.type === "radio" ? el.checked : el.value);
+ try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+});
+
+function susun() {
+ let teks = "*FEEDBACK BETA DAMPING ORANG TUA*\n";
+ teks += `Nama: ${nama.value.trim() || "-"}\nUsia anak: ${usia.value.trim() || "-"}\n`;
+ let no = 0, terisi = 0;
+ bagian.forEach(([judul, qs]) => {
+  teks += `\n*${judul.toUpperCase()}*\n`;
+  qs.forEach(q => {
+   no++;
+   const pilih = form.querySelector(`input[name="p${no}"]:checked`);
+   const cerita = document.getElementById("j" + no).value.trim();
+   const jawab = [pilih && pilih.value, cerita].filter(Boolean).join(". ");
+   if (jawab) terisi++;
+   teks += `${no}. ${q}\n> ${jawab.replace(/\n/g, " ") || "-"}\n`;
+  });
+ });
+ return terisi ? teks : null;
+}
+
+form.addEventListener("submit", e => {
+ e.preventDefault();
+ const teks = susun();
+ if (!teks) { info.textContent = "Isi minimal satu pertanyaan dulu, ya."; return; }
+ info.textContent = "WhatsApp akan terbuka. Tekan tombol kirim di sana, ya.";
+ location.href = `https://wa.me/${WA}?text=${encodeURIComponent(teks)}`;
+});
+
+document.getElementById("salin").addEventListener("click", async () => {
+ const teks = susun();
+ if (!teks) { info.textContent = "Isi minimal satu pertanyaan dulu, ya."; return; }
+ try { await navigator.clipboard.writeText(teks); info.textContent = "Jawaban tersalin. Tempel di chat WhatsApp."; }
+ catch (e) { info.textContent = "Gagal menyalin. Pakai tombol Kirim lewat WhatsApp."; }
+});
+</script>
+</body>
+</html>
